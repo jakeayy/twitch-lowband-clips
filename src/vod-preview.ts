@@ -14,6 +14,7 @@ import { fetchBytes, fetchText, findVod, lowestVariant, parseMediaPlaylist } fro
 
 const build = async (ctx: ClipContext, rawDuration: number): Promise<string> => {
   const vod = await findVod(ctx);
+  if (!ctx.vodID && vod.streamCreatedAt == null) throw new Error('broadcast is not live');
   const variant = await lowestVariant(vod.vodID);
 
   let playlist = parseMediaPlaylist(await fetchText(variant.url), variant.url);

@@ -23,11 +23,15 @@ export interface RawMedia {
   assets?: RawMediaAsset[] | null;
 }
 
-// What a raw media was created from (see CreateRawMedia's input).
-export interface ClipContext {
-  rawMediaID: string;
+// Where a clip was made: offsetSeconds is the clip point, in VOD time when
+// vodID is set and in broadcast time otherwise (see CreateRawMedia's input).
+export interface ClipSource {
   vodID: string | null;
   broadcastID: string | null;
   offsetSeconds: number;
   login: string | null;
+}
+
+export interface ClipContext extends ClipSource {
+  rawMediaID: string;
 }

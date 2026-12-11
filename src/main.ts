@@ -15,13 +15,17 @@
 //
 // If building the VOD preview fails (no VOD, sub-only VOD, old TS-based VOD,
 // timeout...), only the lowest rendition Twitch offers is kept.
+//
+// On clips.twitch.tv a corner link points to the clip point in the VOD, so
+// it can be found even when the editor can't load the clip.
 
 import { LOG } from './config';
-import { rememberCreateRequest } from './context';
+import { pageClipSource, rememberCreateRequest } from './context';
 import { captureGqlHeaders, nativeFetch } from './gql';
 import { installMediaShim } from './media-shim';
 import { patchReact } from './portrait';
 import { findRawMedias, patchRawMedia } from './raw-media';
+import { showVodLink } from './vod-link';
 
 const requestUrl = (input: RequestInfo | URL): string => {
   if (typeof input === 'string') return input;
@@ -33,7 +37,7 @@ const patchResponse = async (response: Response, body: string): Promise<Response
   const text = await response.clone().text();
   if (!text.includes('"rawMedia"')) return response;
   const json = JSON.parse(text) as unknown;
-  rememberCreateRequest(body, json);
+  for (const ctx of rememberCreateRequest(body, json)) showVodLink(ctx);
 
   let changed = false;
   for (const rawMedia of findRawMedias(json)) changed = (await patchRawMedia(rawMedia)) || changed;
@@ -63,5 +67,7 @@ window.fetch = async function (this: unknown, input: RequestInfo | URL, init?: R
 };
 
 installMediaShim();
+const pageSource = pageClipSource();
+if (pageSource) showVodLink(pageSource);
 document.addEventListener('DOMContentLoaded', patchReact);
 window.addEventListener('load', patchReact);
