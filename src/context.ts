@@ -1,6 +1,6 @@
 // Which broadcast or VOD, and which offset, a raw media was created from.
 
-import type { ClipContext } from './types';
+import type { ClipContext, ClipSource } from './types';
 
 const contexts = new Map<string, ClipContext>();
 
@@ -43,8 +43,9 @@ export const pageLogin = (): string | null =>
   historyInfo().broadcasterLogin || initialParams.get('broadcasterLogin') || loginFromLocation();
 
 // Records the input of a CreateRawMedia request once its response names the
-// raw media it created.
-export const rememberCreateRequest = (body: string, json: unknown): void => {
+// raw media it created. Returns the newly recorded contexts.
+export const rememberCreateRequest = (body: string, json: unknown): ClipContext[] => {
+  const recorded: ClipContext[] = [];
   try {
     const reqs = JSON.parse(body) as unknown;
     const requests = (Array.isArray(reqs) ? reqs : [reqs]) as Array<{
@@ -59,17 +60,34 @@ export const rememberCreateRequest = (body: string, json: unknown): void => {
       const input = req.variables?.input;
       const id = responses[i]?.data?.createRawMedia?.rawMedia?.id;
       if (!input || !id) return;
-      contexts.set(id, {
+      const isNew = !contexts.has(id);
+      const ctx: ClipContext = {
         rawMediaID: id,
         vodID: input.vodID || null,
         broadcastID: input.broadcastID || null,
         offsetSeconds: Number(input.offsetSeconds),
         login: pageLogin(),
-      });
+      };
+      contexts.set(id, ctx);
+      if (isNew) recorded.push(ctx);
     });
   } catch {
     // Not a request we understand.
   }
+  return recorded;
+};
+
+// The clip point clips.twitch.tv/create was opened with, if any. Known before
+// the editor loads the clip, so it's there even when the clip won't load.
+export const pageClipSource = (): ClipSource | null => {
+  const st = historyInfo();
+  const fromState = st.offsetSeconds != null;
+  const rawOffset = fromState ? st.offsetSeconds : initialParams.get('offsetSeconds');
+  const offset = Number(rawOffset);
+  const vodID = (fromState ? st.vodID : initialParams.get('vodID')) || null;
+  const broadcastID = (fromState ? st.broadcastID : initialParams.get('broadcastID')) || null;
+  if (rawOffset == null || rawOffset === '' || !isFinite(offset) || !(vodID || broadcastID)) return null;
+  return { vodID, broadcastID, offsetSeconds: offset, login: pageLogin() };
 };
 
 export const contextFor = (rawMediaID: string): ClipContext | null => {

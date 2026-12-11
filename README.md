@@ -15,6 +15,10 @@ Opening the clip editor normally downloads a ~90 second 1080p video (around
 - **Portrait preview:** when the stream has a separate vertical video, that
   preview is removed. There's no low-quality copy of it anywhere. The vertical
   version of your saved clip is not affected.
+- **Link to the clip point:** on `clips.twitch.tv`, a link in the bottom-left
+  corner opens the VOD at the moment the clip was made. It shows even when the
+  editor can't load the clip, for example after Twitch detects copyrighted
+  audio. For clips made on a live stream the time can be a few seconds off.
 - **Saving is unchanged.** Twitch saves a clip from its own full-quality copy,
   using only the start and end time you pick, so saved clips keep full quality.
 

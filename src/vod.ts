@@ -3,11 +3,11 @@
 import { pageLogin } from './context';
 import { gql, nativeFetch } from './gql';
 import type { Bytes } from './mp4';
-import type { ClipContext } from './types';
+import type { ClipSource } from './types';
 
 export interface VodInfo {
   vodID: string;
-  // Only for live broadcasts: when the stream started (ms since epoch).
+  // Only while the broadcast is live: when the stream started (ms since epoch).
   streamCreatedAt?: number;
 }
 
@@ -38,7 +38,7 @@ interface UserVideosResponse {
   } | null;
 }
 
-export const findVod = async (ctx: ClipContext): Promise<VodInfo> => {
+export const findVod = async (ctx: ClipSource): Promise<VodInfo> => {
   if (ctx.vodID) return { vodID: String(ctx.vodID) };
   const login = ctx.login || pageLogin();
   if (!login || !ctx.broadcastID) throw new Error('no channel login or broadcast id');
@@ -53,8 +53,8 @@ export const findVod = async (ctx: ClipContext): Promise<VodInfo> => {
     .map((e) => e?.node)
     .find((n) => n?.broadcast && String(n.broadcast.id) === String(ctx.broadcastID));
   if (!node) throw new Error('no VOD for this broadcast');
-  if (!user.stream || String(user.stream.id) !== String(ctx.broadcastID)) throw new Error('broadcast is not live');
-  return { vodID: node.id, streamCreatedAt: Date.parse(user.stream.createdAt) };
+  const live = user.stream && String(user.stream.id) === String(ctx.broadcastID);
+  return { vodID: node.id, streamCreatedAt: live ? Date.parse(user.stream!.createdAt) : undefined };
 };
 
 export const fetchText = async (url: string): Promise<string> => {
